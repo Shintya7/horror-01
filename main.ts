@@ -32,6 +32,18 @@ if (STORY.length < 1 || STORY.length > 280) {
 if (STORY.trim().length === 0 || STORY.includes("\n")) {
   throw new Error("entry story must be a single non-blank line with no newline");
 }
+// The sealed scorer reads the file as plain UTF-8 text: reject control
+// characters and stray leading/trailing whitespace, which would read as
+// formatting noise rather than part of the story.
+// Exactly two sentences: split on sentence-ending punctuation followed by
+// whitespace, ignoring the "a.m." abbreviation inside sentence two.
+const sentences = STORY.replace(/a\.m\./g, "am").split(/(?<=[.!?])\s+/);
+if (sentences.length !== 2) {
+  throw new Error(`entry story must be exactly two sentences, got ${sentences.length}`);
+}
+if (STORY !== STORY.trim() || /[\u0000-\u001F\u007F]/.test(STORY)) {
+  throw new Error("entry story must have no control characters or edge whitespace");
+}
 
 mkdirSync("/output", { recursive: true });
 writeFileSync("/output/entry.txt", STORY, "utf8");
